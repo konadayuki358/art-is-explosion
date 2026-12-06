@@ -1,0 +1,18 @@
+{
+  "id": "/apps/art-is-explosion-jp-prototype",
+  "name": "芸術は爆発だゲーム（仮）",
+  "short_name": "爆発お絵描き",
+  "description": "指で描いた絵が、そのままカラフルな花火になるお絵描きゲーム。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5efe3",
+  "theme_color": "#f5efe3",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
