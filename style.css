@@ -15,9 +15,15 @@
 }
 
 * { box-sizing: border-box; }
+html, body {
+  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
 body {
   margin: 0;
   min-height: 100svh;
+  touch-action: pan-y pinch-zoom;
   background-image: radial-gradient(#4d3c3512 .7px, transparent .7px);
   background-size: 5px 5px;
 }
@@ -32,9 +38,10 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 }
 
 .app {
+  --app-gutter: 13px;
   width: min(100%, 532px);
   margin: 0 auto;
-  padding: max(14px, env(safe-area-inset-top)) 13px max(17px, env(safe-area-inset-bottom));
+  padding: max(14px, env(safe-area-inset-top)) var(--app-gutter) max(17px, env(safe-area-inset-bottom));
 }
 .masthead {
   margin: 1px 1px 12px;
@@ -48,7 +55,7 @@ h1 {
   white-space: nowrap;
 }
 .title-accent { color: #bb342d; }
-.header-actions { display: flex; gap: 6px; }
+.header-actions { display: flex; flex: none; gap: 6px; }
 .header-button {
   border: 1px solid var(--ink);
   border-radius: 8px;
@@ -84,11 +91,26 @@ h1 {
 .workbench {
   border: 2px solid var(--ink);
   border-radius: 14px;
-  overflow: hidden;
   background: var(--pearl);
   box-shadow: 0 4px 0 var(--ink);
 }
-.canvas-frame { padding: 0 7px 7px; background: var(--ink); }
+.canvas-frame {
+  position: relative;
+  isolation: isolate;
+  padding: 0 7px 7px;
+  border-radius: 12px 12px 0 0;
+  background: var(--ink);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Include the border and side gutters beside the canvas in its touch area. */
+.canvas-frame::before {
+  content: "";
+  position: absolute;
+  inset: -2px calc(-2px - var(--app-gutter)) 0;
+  z-index: -1;
+}
 .canvas-header {
   min-height: 43px;
   display: flex;
@@ -100,8 +122,8 @@ h1 {
   color: #f7ecf4;
   letter-spacing: .08em;
 }
-.canvas-caption { display: flex; align-items: center; gap: 9px; }
-.material-label { display: inline-flex; align-items: center; gap: 6px; }
+.canvas-caption { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 9px; }
+.material-label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .material-label::before {
   content: "";
   width: 8px;
@@ -235,6 +257,7 @@ input[type="range"] { width: 100%; min-width: 0; margin: 0; height: 31px; accent
 .photo-controls {
   grid-column: 2;
   display: flex;
+  flex-wrap: wrap;
   gap: 5px;
 }
 .photo-controls button { min-width: 88px; padding-inline: 9px; }
@@ -338,7 +361,13 @@ legend { margin-bottom: 8px; font-size: 13px; font-weight: 850; }
   .controls { padding-inline: 12px; }
 }
 @media (max-width: 350px) {
-  .app { padding-inline: 8px; }
+  .app { --app-gutter: 8px; }
   .tool-grid button { gap: 3px; }
   .material-grid span { width: 8px; height: 8px; }
+}
+@media (max-width: 300px) {
+  .tool-grid button { flex-direction: column; gap: 2px; height: 44px; }
+  .material-grid { grid-template-columns: .8fr .8fr .55fr 1.7fr; gap: 4px; }
+  .material-grid button { gap: 2px; }
+  .material-grid span { width: 6px; height: 6px; }
 }

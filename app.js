@@ -292,8 +292,17 @@
   }
 
   function advanceStroke(point) {
-    const clipped = clipStroke(stroke.point, point);
+    const previous = stroke.point;
     stroke.point = point;
+    if (!inside(previous)) {
+      if (inside(point)) {
+        board.mark(point.x, point.y, stroke);
+        stroke.lastSpray = performance.now();
+      }
+      return;
+    }
+
+    const clipped = clipStroke(previous, point);
     if (!clipped) return;
     const [fromX, fromY, toX, toY] = clipped;
     const dx = toX - fromX;
