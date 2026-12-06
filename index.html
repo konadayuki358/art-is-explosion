@@ -5,30 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f5efe3">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>芸術は爆発だゲーム（仮）</title>
+  <title>芸術は爆発だゲーム(仮)</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./ink.js"></script>
   <script defer src="./effects.js"></script>
+  <script defer src="./photo-background.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
   <main class="app">
     <header class="masthead">
-      <h1><span>芸術は<span class="title-accent">爆発</span>だ</span><small>ゲーム（仮）</small></h1>
-      <div class="header-actions">
-        <button type="button" class="header-button" id="stats-open"><span aria-hidden="true" class="icon icon-stats"></span>統計</button>
-        <button type="button" class="header-button" id="settings-open"><span aria-hidden="true" class="icon icon-settings"></span>設定</button>
-      </div>
+      <h1>芸術は<span class="title-accent">爆発</span>だゲーム(仮)</h1>
     </header>
 
     <section class="workbench" aria-label="お絵描き">
       <div class="canvas-frame">
         <div class="canvas-header">
-          <span>キャンバス</span>
-          <span id="material-label" class="material-label" data-material="paper">白地</span>
+          <div class="canvas-caption">
+            <span>キャンバス</span>
+            <span id="material-label" class="material-label" data-material="paper">白地</span>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="header-button" id="stats-open"><span aria-hidden="true" class="icon icon-stats"></span>統計</button>
+            <button type="button" class="header-button" id="settings-open"><span aria-hidden="true" class="icon icon-settings"></span>設定</button>
+          </div>
         </div>
         <div class="stage" id="stage">
           <canvas id="surface" width="480" height="480" aria-hidden="true"></canvas>
@@ -67,6 +70,12 @@
             <button type="button" data-material="wood" aria-pressed="false"><span aria-hidden="true"></span>板</button>
             <button type="button" data-material="concrete" aria-pressed="false"><span aria-hidden="true"></span>コンクリの壁</button>
           </div>
+          <div class="photo-controls">
+            <button type="button" id="photo-pick">画像を選ぶ</button>
+            <button type="button" id="photo-select" data-material="image" aria-pressed="false" hidden>保存した画像</button>
+            <input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
+          </div>
+          <p id="photo-note" class="photo-note" role="status"></p>
         </div>
       </div>
     </section>

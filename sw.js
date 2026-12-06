@@ -2,10 +2,10 @@
 
 const scope = self.registration.scope;
 const prefix = "art-is-explosion-jp-prototype:" + scope + ":";
-const cacheName = prefix + "v1";
+const cacheName = prefix + "v2";
 const entry = new URL("index.html", scope).href;
 const assets = [
-  "index.html", "style.css", "ink.js", "effects.js", "app.js", "manifest.webmanifest",
+  "index.html", "style.css", "ink.js", "effects.js", "photo-background.js", "app.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png"
 ].map(path => new URL(path, scope).href);
 
@@ -19,9 +19,9 @@ self.addEventListener("install", event => {
 
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
+    await self.clients.claim();
     const names = await caches.keys();
     await Promise.all(names.filter(name => name.startsWith(prefix) && name !== cacheName).map(name => caches.delete(name)));
-    await self.clients.claim();
   })());
 });
 

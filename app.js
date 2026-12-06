@@ -133,6 +133,8 @@
 
   let tool = "pen";
   let material = "paper";
+  let materialRevision = 0;
+  let photo = null;
   let activeColor = 1;
   let stroke = null;
   let animation = null;
@@ -201,21 +203,87 @@
   widthInput.addEventListener("input", updateWidth);
   updateWidth();
 
+  const materialButtons = document.querySelectorAll(".controls button[data-material]");
+  const photoPick = byId("photo-pick");
+  const photoSelect = byId("photo-select");
+  const photoFile = byId("photo-file");
+  const photoNote = byId("photo-note");
+
+  function backgroundTexture() {
+    return material === "image" ? photo.frame : getBackground(material);
+  }
+
   function paintBackground() {
-    surface.drawImage(getBackground(material), 0, 0);
+    surface.drawImage(backgroundTexture(), 0, 0);
     const label = byId("material-label");
     label.textContent = backgroundNames[material];
     label.dataset.material = material;
   }
 
-  for (const button of document.querySelectorAll(".material-grid button")) {
+  function showMaterial(next) {
+    material = next;
+    photoSelect.hidden = !photo;
+    for (const button of materialButtons) {
+      button.setAttribute("aria-pressed", String(button.dataset.material === material));
+    }
+    if (!animation) paintBackground();
+  }
+
+  async function restoreBackground() {
+    try {
+      const record = await PhotoBackground.read();
+      if (!(record?.image instanceof Blob)) return;
+      photo = await PhotoBackground.restore(record.image);
+      showMaterial(materialRevision === 0 && Object.hasOwn(backgroundNames, record.material) ? record.material : material);
+    } catch {
+      // Preset backgrounds still work if the browser cannot restore an image.
+    }
+  }
+
+  async function saveBackground() {
+    await backgroundsReady;
+    if (!photo) return;
+    try {
+      await PhotoBackground.write({ image: photo.blob, material });
+    } catch {
+      photoNote.textContent = "画像を端末に保存できませんでした。この画面では使えます。";
+    }
+  }
+
+  const backgroundsReady = restoreBackground();
+  for (const button of materialButtons) {
     button.addEventListener("click", () => {
-      document.querySelector('.material-grid [data-material="' + material + '"]').setAttribute("aria-pressed", "false");
-      material = button.dataset.material;
-      button.setAttribute("aria-pressed", "true");
-      paintBackground();
+      if (button.dataset.material === "image" && !photo) return;
+      materialRevision++;
+      showMaterial(button.dataset.material);
+      void saveBackground();
     });
   }
+  photoPick.addEventListener("click", () => {
+    photoFile.value = "";
+    photoFile.click();
+  });
+  photoFile.addEventListener("change", async () => {
+    const file = photoFile.files[0];
+    if (!file) return;
+    const revision = ++materialRevision;
+    photoPick.disabled = true;
+    photoPick.textContent = "読み込み中…";
+    photoNote.textContent = "";
+    try {
+      const replacement = await PhotoBackground.prepare(file);
+      await backgroundsReady;
+      photo = replacement;
+      showMaterial(revision === materialRevision ? "image" : material);
+      await saveBackground();
+    } catch {
+      photoNote.textContent = "画像を読み込めませんでした。JPEG・PNG・WebPを選んでください。";
+    } finally {
+      photoFile.value = "";
+      photoPick.disabled = false;
+      photoPick.textContent = "画像を選ぶ";
+    }
+  });
   paintBackground();
   drawHint(byId("hint-art").getContext("2d"));
 
@@ -357,7 +425,7 @@
       }
       if (collapseAge >= 0 && !run.committed) {
         commitCollapse();
-        audio.collapse(material);
+        audio.collapse(run.material);
       }
       const shake = Math.max(0, 1 - Math.abs(collapseAge - 33) / 116);
       const shift = run.effects.level.shake * shake * (lessMotion.matches ? 0 : 1);
@@ -388,8 +456,8 @@
     status.textContent = "";
     const plan = planIgnition(board.colors);
     animation = {
-      plan, unique: board.unique, committed: false, bin: 0, started: performance.now(),
-      effects: new BlastEffects(fx, getBackground(material), material, saved.intensity, lessMotion.matches)
+      plan, material, unique: board.unique, committed: false, bin: 0, started: performance.now(),
+      effects: new BlastEffects(fx, backgroundTexture(), material, saved.intensity, lessMotion.matches)
     };
     board.flush();
     scheduleFrame();

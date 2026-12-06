@@ -3,7 +3,7 @@
 const StudioEffects = (() => {
   const { size, palette } = InkGame;
   const turn = Math.PI * 2;
-  const backgroundNames = { paper: "白地", grass: "草原", wood: "板", concrete: "コンクリの壁" };
+  const backgroundNames = { paper: "白地", grass: "草原", wood: "板", concrete: "コンクリの壁", image: "画像" };
   const backgroundCache = new Map();
 
   function seededRandom(seed) {
@@ -163,7 +163,7 @@ const StudioEffects = (() => {
 
   function makeFragments(material) {
     const random = seededRandom(4217);
-    const [columns, rows] = { paper: [8, 9], grass: [8, 8], wood: [5, 12], concrete: [7, 7] }[material];
+    const [columns, rows] = { paper: [8, 9], grass: [8, 8], wood: [5, 12], concrete: [7, 7], image: [7, 7] }[material];
     const nodes = Array.from({ length: rows + 1 }, (_, row) =>
       Array.from({ length: columns + 1 }, (_, col) => [
         size * col / columns + (col && col < columns ? (random() - .5) * size / columns * .6 : 0),
@@ -192,7 +192,7 @@ const StudioEffects = (() => {
       for (let col = 0; col < columns; col++) {
         const a = nodes[row][col], b = nodes[row][col + 1];
         const c = nodes[row + 1][col + 1], d = nodes[row + 1][col];
-        if (material === "concrete" || (material === "paper" && random() < .34)) {
+        if (material === "concrete" || ((material === "paper" || material === "image") && random() < .34)) {
           if ((row + col) % 2) {
             fragment([a, b, d]);
             fragment([b, c, d]);
@@ -413,7 +413,7 @@ const StudioEffects = (() => {
     }
 
     collapse(material) {
-      const band = { paper: 2300, grass: 780, wood: 1100, concrete: 430 }[material];
+      const band = { paper: 2300, grass: 780, wood: 1100, concrete: 430, image: 1650 }[material];
       this.noise("lowpass", band, .22, .32);
       this.noise("bandpass", band * 2, .09, .27, .04);
       if (material === "wood" || material === "concrete") this.noise("lowpass", band * .7, .14, .22, .11);
