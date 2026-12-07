@@ -97,11 +97,6 @@ const InkGame = (() => {
       this.stamp(x, y, width / 2, tool === "eraser" ? 0 : color);
     }
 
-    burn(index) {
-      this.image.data[index * 4 + 3] = 0;
-      this.dirty = true;
-    }
-
     flush() {
       if (!this.dirty) return;
       this.context.putImageData(this.image, 0, 0);
@@ -139,76 +134,5 @@ const InkGame = (() => {
     return [from.x + dx * start, from.y + dy * start, from.x + dx * end, from.y + dy * end];
   }
 
-  // Distances are measured through occupied pixels within each connected component.
-  // Empty pixels are never enqueued, even when they were painted earlier.
-  function planIgnition(colors) {
-    const visited = new Uint8Array(pixelCount);
-    const ordered = new Int32Array(pixelCount);
-    const distances = new Uint32Array(pixelCount);
-    const offsets = [0];
-    const furthest = [];
-    let tail = 0;
-
-    for (let seed = 0; seed < pixelCount; seed++) {
-      if (!colors[seed] || visited[seed]) continue;
-      let head = tail;
-      ordered[tail++] = seed;
-      visited[seed] = 1;
-      let maxDistance = 0;
-      while (head < tail) {
-        const index = ordered[head];
-        const distance = distances[head++] + 1;
-        maxDistance = distance - 1;
-        const column = index % size;
-        const row = (index / size) | 0;
-        const top = Math.max(0, row - 1);
-        const bottom = Math.min(size - 1, row + 1);
-        const left = Math.max(0, column - 1);
-        const right = Math.min(size - 1, column + 1);
-        for (let y = top; y <= bottom; y++) {
-          for (let x = left; x <= right; x++) {
-            const neighbor = y * size + x;
-            if (!colors[neighbor] || visited[neighbor]) continue;
-            visited[neighbor] = 1;
-            distances[tail] = distance;
-            ordered[tail++] = neighbor;
-          }
-        }
-      }
-      offsets.push(tail);
-      furthest.push(maxDistance);
-    }
-
-    const stepMs = 24;
-    const bins = Array.from({ length: 76 }, () => ({ first: -1, count: 0, starts: [] }));
-    const next = new Int32Array(pixelCount);
-    const componentCount = furthest.length;
-    let lastBin = 0;
-    for (let component = 0; component < componentCount; component++) {
-      const start = 110 + component * Math.min(240, 860 / Math.max(1, componentCount - 1));
-      const maxDistance = furthest[component];
-      const tick = maxDistance ? Math.min(5, 740 / maxDistance) : 0;
-      const startBin = Math.floor(start / stepMs);
-      const root = ordered[offsets[component]];
-      const roots = bins[startBin].starts;
-      if (roots.length < 3) roots.push(root);
-      for (let n = offsets[component]; n < offsets[component + 1]; n++) {
-        const binIndex = Math.floor((start + distances[n] * tick) / stepMs);
-        const bin = bins[binIndex];
-        const index = ordered[n];
-        next[index] = bin.first;
-        bin.first = index;
-        bin.count++;
-        lastBin = Math.max(lastBin, binIndex);
-      }
-    }
-    return {
-      bins: bins.slice(0, componentCount ? lastBin + 1 : 0),
-      next,
-      stepMs,
-      collapseAt: componentCount ? Math.max(710, lastBin * stepMs + 435) : 185
-    };
-  }
-
-  return { InkBoard, size, palette, clipStroke, planIgnition };
+  return { InkBoard, size, palette, clipStroke };
 })();

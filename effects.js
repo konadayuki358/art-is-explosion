@@ -150,6 +150,61 @@ const StudioEffects = (() => {
     large: { size: 1.38, reach: 1.28, particles: 1.3, budget: 940, shake: 4 }
   };
   const densityOffsets = [[-3, 0], [3, 0], [0, 3], [0, -3], [-6, -6], [6, 6], [-6, 6], [6, -6]];
+  const scatterDelay = 42;
+  const flashLength = 224;
+  const shortestSpark = 520;
+  const longestSpark = 1240;
+  const scatterLength = scatterDelay + longestSpark + 48;
+
+  function makeFlash(ink) {
+    const flash = document.createElement("canvas");
+    flash.width = flash.height = size;
+    const ctx = flash.getContext("2d");
+    ctx.drawImage(ink, 0, 0);
+    ctx.globalCompositeOperation = "source-atop";
+    ctx.fillStyle = "#ffffff5c";
+    ctx.fillRect(0, 0, size, size);
+    return flash;
+  }
+
+  function sparkOrigins({ colors, visible }, limit) {
+    if (visible <= limit) {
+      const all = [];
+      for (let index = 0; index < colors.length; index++) {
+        if (colors[index]) all.push(index);
+      }
+      return all;
+    }
+
+    // Sample across the drawing instead of spending the particle budget on one edge.
+    const tileSize = 12;
+    const tilesWide = Math.ceil(size / tileSize);
+    const tileSlots = new Int32Array(tilesWide * tilesWide * palette.length).fill(-1);
+    const populations = new Uint16Array(tileSlots.length);
+    const colorsPresent = new Int32Array(palette.length).fill(-1);
+    for (let index = 0; index < colors.length; index++) {
+      const color = colors[index];
+      if (!color) continue;
+      const x = Math.floor((index % size) / tileSize);
+      const y = Math.floor(index / (size * tileSize));
+      const slot = (y * tilesWide + x) * palette.length + color - 1;
+      if (Math.random() * ++populations[slot] < 1) tileSlots[slot] = index;
+      if (colorsPresent[color - 1] === -1) colorsPresent[color - 1] = index;
+    }
+    const candidates = tileSlots.filter(index => index >= 0);
+    const count = Math.min(limit - palette.length, candidates.length);
+    const selected = [];
+    const represented = new Uint8Array(palette.length);
+    for (let n = 0; n < count; n++) {
+      const origin = candidates[Math.floor((n + .5) * candidates.length / count)];
+      selected.push(origin);
+      represented[colors[origin] - 1] = 1;
+    }
+    colorsPresent.forEach((index, color) => {
+      if (index >= 0 && !represented[color]) selected.push(index);
+    });
+    return selected;
+  }
 
   function densityAt(colors, column, row) {
     let neighbors = 0;
@@ -216,42 +271,43 @@ const StudioEffects = (() => {
   }
 
   class BlastEffects {
-    constructor(context, surface, material, level, reducedMotion) {
+    constructor(context, surface, material, level, reducedMotion, board) {
       this.ctx = context;
       this.surface = surface;
       this.material = material;
       this.level = levels[level];
       this.motion = reducedMotion ? .48 : 1;
       this.sparks = [];
-      this.flashes = [];
       this.fragments = null;
       this.collapseLength = 860;
+      this.collapseAt = board.visible ? scatterLength : 0;
+      this.flash = board.visible ? makeFlash(board.context.canvas) : null;
+      if (!this.flash) return;
+
+      const origins = sparkOrigins(board, Math.floor(this.level.budget / 2));
+      const perOrigin = Math.floor(this.level.budget / origins.length);
+      for (const origin of origins) this.emit(origin, board, perOrigin);
     }
 
-    ignite(index, colors, sprayed, age, root) {
+    emit(index, { colors, sprayed }, limit) {
       const x = index % size + .5;
       const y = Math.floor(index / size) + .5;
       const pigment = palette[colors[index] - 1];
       const spray = sprayed[index];
-      const dense = densityAt(colors, x | 0, y | 0);
-      const mass = dense / 8;
-      const tight = spray ? .6 : 1;
-      const shine = pigment.rgb.map(value => Math.round(value + (255 - value) * .44));
-      const amount = Math.ceil((1.2 + 3.3 * mass + (root ? (spray ? 2 : 7) : 0)) * this.level.particles);
+      const mass = densityAt(colors, x | 0, y | 0) / 8;
+      const tight = spray ? .67 : 1;
+      const shine = pigment.rgb.map(value => Math.round(value + (255 - value) * .5));
+      const tipColor = "rgb(" + shine.join(",") + ")";
+      const amount = Math.min(limit, Math.ceil((3.4 + mass * 4) * this.level.particles));
       const rotation = Math.random() * turn;
-      if ((root || dense > 5) && this.flashes.length < 70) {
-        this.flashes.push({
-          x, y, age, color: pigment.hex, radius: (root ? 13 : 8) * (1 + mass * 1.5) * this.level.size * tight
-        });
-      }
-      for (let i = 0; i < amount && this.sparks.length < this.level.budget; i++) {
+      for (let i = 0; i < amount; i++) {
         const angle = rotation + i / amount * turn + Math.random() * .34;
-        const speed = (44 + Math.random() * 90 + mass * 116 + (root ? 24 : 0)) * this.level.reach * tight * this.motion;
+        const speed = (54 + Math.random() * 105 + mass * 80) * this.level.reach * tight * this.motion;
         this.sparks.push({
-          x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - mass * 16,
-          age, life: (220 + Math.random() * 300 + mass * 95) * (spray ? .72 : 1),
-          size: (.85 + Math.random() * 1.35 + mass * 1.5) * this.level.size * tight,
-          color: pigment.hex, shine: "rgb(" + shine.join(",") + ")"
+          x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 21 * this.motion,
+          life: (shortestSpark + Math.random() * (longestSpark - shortestSpark)) * (spray ? .85 : 1),
+          size: (1 + Math.random() * 1.3 + mass * 1.25) * this.level.size * tight,
+          color: pigment.hex, tipColor
         });
       }
     }
@@ -259,46 +315,49 @@ const StudioEffects = (() => {
     draw(age, collapseAge) {
       const ctx = this.ctx;
       ctx.clearRect(0, 0, size, size);
-      if (collapseAge >= 0) this.drawCollapse(collapseAge);
-      else {
-        ctx.fillStyle = "#211a3724";
-        ctx.fillRect(0, 0, size, size);
+      if (collapseAge >= 0) {
+        this.drawCollapse(collapseAge);
+        return;
       }
 
-      ctx.lineCap = "round";
-      this.flashes = this.flashes.filter(flash => age - flash.age < 205);
-      for (const flash of this.flashes) {
-        const progress = (age - flash.age) / 205;
-        ctx.globalAlpha = (1 - progress) * .7;
-        ctx.strokeStyle = flash.color;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(flash.x, flash.y, 2 + flash.radius * progress, 0, turn);
-        ctx.stroke();
-        ctx.globalAlpha = (1 - progress) ** 3 * .9;
-        ctx.fillStyle = "#fffbdb";
-        ctx.beginPath();
-        ctx.arc(flash.x, flash.y, 1 + flash.radius * .23 * (1 - progress), 0, turn);
-        ctx.fill();
+      ctx.globalAlpha = .24 * Math.min(1, (this.collapseAt - age) / 410);
+      ctx.fillStyle = "#211a37";
+      ctx.fillRect(0, 0, size, size);
+
+      if (age < flashLength) {
+        const opacity = Math.min(1, (flashLength - age) / (flashLength - scatterDelay));
+        ctx.globalAlpha = opacity ** 1.75;
+        ctx.drawImage(this.flash, 0, 0);
       }
-      this.sparks = this.sparks.filter(spark => age - spark.age < spark.life);
-      for (const spark of this.sparks) {
-        const elapsed = age - spark.age;
-        const time = elapsed / 1000;
-        const remaining = 1 - elapsed / spark.life;
-        const x = spark.x + spark.vx * time;
-        const y = spark.y + spark.vy * time + 102 * time ** 2;
-        ctx.globalAlpha = Math.min(1, remaining * 1.8);
-        ctx.strokeStyle = spark.color;
-        ctx.lineWidth = spark.size * (0.55 + remaining);
-        const trail = Math.min(time, 0.034 + 0.019 * remaining);
-        line(ctx, x - spark.vx * trail, y - (spark.vy + 204 * time) * trail, x, y);
-        ctx.fillStyle = spark.shine;
-        ctx.beginPath();
-        ctx.arc(x, y, spark.size * .55, 0, turn);
-        ctx.fill();
-      }
+
+      const elapsed = age - scatterDelay;
+      if (elapsed > 0) this.drawSparks(elapsed);
       ctx.globalAlpha = 1;
+    }
+
+    drawSparks(elapsed) {
+      const ctx = this.ctx;
+      const time = elapsed / 1000;
+      const travel = time / (1 + 1.24 * time);
+      const gravity = 44 * this.motion;
+      const fall = gravity * time ** 2;
+      ctx.lineCap = "round";
+      for (const spark of this.sparks) {
+        if (elapsed >= spark.life) continue;
+        const remaining = 1 - elapsed / spark.life;
+        const x = spark.x + spark.vx * travel;
+        const y = spark.y + spark.vy * travel + fall;
+        const trailTime = Math.max(0, time - .025 - .050 * remaining);
+        const trail = trailTime / (1 + 1.24 * trailTime);
+        ctx.globalAlpha = remaining ** 1.55;
+        ctx.strokeStyle = spark.color;
+        ctx.lineWidth = spark.size * (.65 + remaining * .7);
+        line(ctx, spark.x + spark.vx * trail, spark.y + spark.vy * trail + gravity * trailTime ** 2, x, y);
+        ctx.fillStyle = spark.tipColor;
+        ctx.beginPath();
+        ctx.arc(x, y, spark.size * (.32 + remaining * .31), 0, turn);
+        ctx.fill();
+      }
     }
 
     drawCollapse(age) {
@@ -358,7 +417,6 @@ const StudioEffects = (() => {
       this.context = null;
       this.buffer = null;
       this.enabled = false;
-      this.lastCrackle = -Infinity;
     }
 
     setEnabled(value) {
@@ -378,7 +436,7 @@ const StudioEffects = (() => {
           const data = this.buffer.getChannelData(0);
           for (let sample = 0; sample < frames; sample++) data[sample] = Math.random() * 2 - 1;
         }
-        if (this.context.state !== "running") this.context.resume().catch(() => {});
+        if (this.context.state !== "running") return this.context.resume().catch(() => {});
       } catch {
         this.context = null;
       }
@@ -404,12 +462,7 @@ const StudioEffects = (() => {
     ignite() {
       this.noise("bandpass", 1650, .18, .09);
       this.noise("lowpass", 380, .19, .21, .02);
-    }
-
-    crackle() {
-      if (performance.now() - this.lastCrackle < 86) return;
-      this.lastCrackle = performance.now();
-      this.noise("bandpass", 1100 + Math.random() * 2500, .075, .065);
+      this.noise("bandpass", 2600, .055, .10, .13);
     }
 
     collapse(material) {

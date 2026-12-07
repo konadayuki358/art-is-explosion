@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-  const { InkBoard, size, palette, clipStroke, planIgnition } = InkGame;
+  const { InkBoard, size, palette, clipStroke } = InkGame;
   const { backgroundNames, getBackground, drawHint, BlastEffects, StudioAudio } = StudioEffects;
   const byId = id => document.getElementById(id);
   const stage = byId("stage");
@@ -394,6 +394,7 @@
     fx.clearRect(0, 0, size, size);
     stage.style.transform = "";
     board.reset();
+    canvas.style.visibility = "";
     byId("canvas-hint").hidden = false;
     paintBackground();
     controls.inert = false;
@@ -401,42 +402,25 @@
     status.textContent = integer.format(counted) + " pxを記録　·　背景を1枚破壊";
   }
 
-  function burnBin(run, bin, time) {
-    const stride = Math.max(1, Math.ceil(bin.count / 16));
-    const phase = Math.floor(Math.random() * stride);
-    for (const root of bin.starts) run.effects.ignite(root, board.colors, board.sprayed, time, true);
-    if (bin.starts.length) audio.ignite();
-    else if (bin.count) audio.crackle();
-
-    let ordinal = 0;
-    for (let index = bin.first; index !== -1; index = run.plan.next[index]) {
-      if (ordinal % stride === phase && !bin.starts.includes(index)) {
-        run.effects.ignite(index, board.colors, board.sprayed, time, false);
-      }
-      board.burn(index);
-      ordinal++;
-    }
-  }
-
   function drawFrame(now) {
     frame = 0;
     if (animation) {
       const run = animation;
       const age = now - run.started;
-      const collapseAge = age - run.plan.collapseAt;
+      if (age <= 0) {
+        scheduleFrame();
+        return;
+      }
+      const collapseAge = age - run.effects.collapseAt;
       if (collapseAge >= run.effects.collapseLength) {
         finishBlast();
         return;
-      }
-      while (run.bin < run.plan.bins.length && run.bin * run.plan.stepMs <= age) {
-        const time = run.bin * run.plan.stepMs;
-        burnBin(run, run.plan.bins[run.bin++], time);
       }
       if (collapseAge >= 0 && !run.committed) {
         commitCollapse();
         audio.collapse(run.material);
       }
-      const shake = Math.max(0, 1 - Math.abs(collapseAge - 33) / 116);
+      const shake = collapseAge < 0 ? 0 : Math.max(0, 1 - Math.abs(collapseAge - 33) / 116);
       const shift = run.effects.level.shake * shake * (lessMotion.matches ? 0 : 1);
       stage.style.transform = shift ? "translate(" + Math.sin(age * .18) * shift + "px, 0)" : "";
       run.effects.draw(age, collapseAge);
@@ -457,18 +441,23 @@
     stopStroke();
     saved = load();
     audio.setEnabled(saved.sound);
-    audio.unlock();
+    const audioReady = audio.unlock();
     controls.inert = true;
     byId("canvas-hint").hidden = true;
     blast.setAttribute("aria-disabled", "true");
     byId("blast-label").textContent = "爆発中…";
     status.textContent = "";
-    const plan = planIgnition(board.colors);
-    animation = {
-      plan, material, unique: board.unique, committed: false, bin: 0, started: performance.now(),
-      effects: new BlastEffects(fx, backgroundTexture(), material, saved.intensity, lessMotion.matches)
-    };
     board.flush();
+    const effects = new BlastEffects(fx, backgroundTexture(), material, saved.intensity, lessMotion.matches, board);
+    const run = { material, unique: board.unique, committed: false, started: performance.now(), effects };
+    animation = run;
+    canvas.style.visibility = "hidden";
+    effects.draw(0, -effects.collapseAt);
+    if (board.visible && saved.sound) {
+      Promise.resolve(audioReady).then(() => {
+        if (animation === run && performance.now() - run.started < 200) audio.ignite();
+      });
+    }
     scheduleFrame();
   });
 

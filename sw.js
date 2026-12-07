@@ -2,7 +2,7 @@
 
 const scope = self.registration.scope;
 const prefix = "art-is-explosion-jp-prototype:" + scope + ":";
-const cacheName = prefix + "v3";
+const cacheName = prefix + "v4";
 const entry = new URL("index.html", scope).href;
 const assets = [
   "index.html", "style.css", "ink.js", "effects.js", "photo-background.js", "app.js", "manifest.webmanifest",
