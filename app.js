@@ -100,6 +100,11 @@
 
   saved = load();
   renderSettings();
+  const versionLabel = byId("app-version");
+  if (versionLabel && typeof APP_VERSION === "string") {
+    versionLabel.textContent = "バージョン：" + APP_VERSION;
+    versionLabel.hidden = false;
+  }
 
   byId("settings-open").addEventListener("click", () => {
     saved = load();
@@ -485,6 +490,7 @@
   }, 250);
 
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-    navigator.serviceWorker.register("./sw.js").catch(error => console.warn("Offline setup failed", error));
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+      .catch(error => console.warn("Offline setup failed", error));
   }
 })();

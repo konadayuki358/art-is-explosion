@@ -1,11 +1,13 @@
 "use strict";
 
+importScripts("./version.js");
+
 const scope = self.registration.scope;
 const prefix = "art-is-explosion-jp-prototype:" + scope + ":";
-const cacheName = prefix + "v4";
+const cacheName = prefix + APP_VERSION;
 const entry = new URL("index.html", scope).href;
 const assets = [
-  "index.html", "style.css", "ink.js", "effects.js", "photo-background.js", "app.js", "manifest.webmanifest",
+  "index.html", "style.css", "ink.js", "effects.js", "photo-background.js", "version.js", "app.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png"
 ].map(path => new URL(path, scope).href);
 

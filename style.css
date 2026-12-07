@@ -338,6 +338,13 @@ body:has(.panel[open]) { overflow: hidden; }
   background: none;
 }
 .panel-body { margin: 0; padding: 16px; }
+.app-version {
+  margin: 0;
+  padding: 0 16px 14px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: right;
+}
 fieldset { margin: 0 0 16px; padding: 0; border: 0; min-width: 0; }
 fieldset:last-child { margin-bottom: 0; }
 legend { margin-bottom: 8px; font-size: 13px; font-weight: 850; }
