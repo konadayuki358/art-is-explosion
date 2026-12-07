@@ -220,6 +220,7 @@
 
   function paintBackground() {
     surface.drawImage(backgroundTexture(), 0, 0);
+    stage.dataset.material = material;
     const label = byId("material-label");
     label.textContent = backgroundNames[material];
     label.dataset.material = material;

@@ -134,6 +134,7 @@ h1 {
 .material-label[data-material="grass"]::before { background: #a9c16a; }
 .material-label[data-material="wood"]::before { background: #dcaa75; }
 .material-label[data-material="concrete"]::before { background: #b9bac2; }
+.material-label[data-material="night"]::before { background: #8998d3; }
 .material-label[data-material="image"]::before { background: #c9ace9; }
 .stage {
   width: 100%;
@@ -152,6 +153,11 @@ h1 {
 }
 .stage canvas { display: block; }
 .stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* A display-only outline leaves the ink, ignition mask and pixel counts intact. */
+.stage[data-material="night"] #ink {
+  filter: drop-shadow(.75px 0 0 #b3c0ef80) drop-shadow(-.75px 0 0 #b3c0ef80)
+          drop-shadow(0 .75px 0 #b3c0ef80) drop-shadow(0 -.75px 0 #b3c0ef80);
+}
 .canvas-hint {
   pointer-events: none;
   position: absolute;
@@ -172,6 +178,11 @@ h1 {
   font-size: 11px;
   font-weight: 800;
   letter-spacing: .065em;
+}
+.stage[data-material="night"] .canvas-hint p {
+  background: #101730e8;
+  color: #d9def2;
+  border-color: #8596c465;
 }
 
 .controls { display: grid; gap: 6px; padding: 8px 8px 9px; }
@@ -231,7 +242,7 @@ h1 {
 input[type="range"] { width: 100%; min-width: 0; margin: 0; height: 31px; accent-color: var(--ink); }
 .width-row output { text-align: right; font-size: 11px; font-weight: 750; font-variant-numeric: tabular-nums; }
 .material-row { border-top: 1px solid #e6dcd8; padding-top: 7px; }
-.material-grid { grid-template-columns: .83fr .83fr .66fr 1.48fr; }
+.material-grid { grid-template-columns: .85fr .85fr .61fr 1.65fr .85fr; }
 .material-grid button, .photo-controls button {
   display: flex;
   align-items: center;
@@ -250,6 +261,7 @@ input[type="range"] { width: 100%; min-width: 0; margin: 0; height: 31px; accent
 .material-grid [data-material="grass"] span { background: repeating-linear-gradient(125deg, #9fb45f 0 2px, #b9cc78 2px 4px); }
 .material-grid [data-material="wood"] span { background: repeating-linear-gradient(0deg, #b47e57 0 1px, #e6af7b 1px 4px); }
 .material-grid [data-material="concrete"] span { background: repeating-linear-gradient(45deg, #a5a7b1 0 1px, #c8cad0 1px 4px); }
+.material-grid [data-material="night"] span { background: radial-gradient(circle at 66% 34%, #e0e4f4 0 .8px, #18203f 1.1px); }
 .material-grid button[aria-pressed="true"], .photo-controls button[aria-pressed="true"] {
   border-color: var(--ink);
   background: #eee7fb;

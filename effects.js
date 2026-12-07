@@ -3,7 +3,9 @@
 const StudioEffects = (() => {
   const { size, palette } = InkGame;
   const turn = Math.PI * 2;
-  const backgroundNames = { paper: "白地", grass: "草原", wood: "板", concrete: "コンクリの壁", image: "画像" };
+  const backgroundNames = {
+    paper: "白地", grass: "草原", wood: "板", concrete: "コンクリの壁", night: "夜空", image: "画像"
+  };
   const backgroundCache = new Map();
 
   function seededRandom(seed) {
@@ -88,6 +90,19 @@ const StudioEffects = (() => {
         }
       }
       vignette(ctx, "#fff7b000", "#572d2b22");
+    } else if (material === "night") {
+      vignette(ctx, "#1a2448", "#080e24");
+      for (let star = 0; star < 38; star++) {
+        const x = 9 + random() * (size - 18);
+        const y = 9 + random() * (size - 18);
+        const radius = .55 + random() * .56;
+        ctx.globalAlpha = .24 + random() * .30;
+        ctx.fillStyle = star % 6 === 0 ? "#e3d7bd" : "#c2cdeb";
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, turn);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
     } else {
       vignette(ctx, "#dedde2", "#b3b4bf");
       for (let grain = 0; grain < 4200; grain++) {
@@ -218,7 +233,9 @@ const StudioEffects = (() => {
 
   function makeFragments(material) {
     const random = seededRandom(4217);
-    const [columns, rows] = { paper: [8, 9], grass: [8, 8], wood: [5, 12], concrete: [7, 7], image: [7, 7] }[material];
+    const [columns, rows] = {
+      paper: [8, 9], grass: [8, 8], wood: [5, 12], concrete: [7, 7], night: [7, 7], image: [7, 7]
+    }[material];
     const nodes = Array.from({ length: rows + 1 }, (_, row) =>
       Array.from({ length: columns + 1 }, (_, col) => [
         size * col / columns + (col && col < columns ? (random() - .5) * size / columns * .6 : 0),
@@ -466,7 +483,7 @@ const StudioEffects = (() => {
     }
 
     collapse(material) {
-      const band = { paper: 2300, grass: 780, wood: 1100, concrete: 430, image: 1650 }[material];
+      const band = { paper: 2300, grass: 780, wood: 1100, concrete: 430, night: 950, image: 1650 }[material];
       this.noise("lowpass", band, .22, .32);
       this.noise("bandpass", band * 2, .09, .27, .04);
       if (material === "wood" || material === "concrete") this.noise("lowpass", band * .7, .14, .22, .11);
